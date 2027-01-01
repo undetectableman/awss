@@ -38,7 +38,9 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      # Upload the SARIF results to the Security tab.
+      actions: read
+      packages: read
+      # Upload SARIF results and dismiss only explicitly annotated, reviewed findings.
       security-events: write
     strategy:
       fail-fast: false
@@ -57,8 +59,23 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: none
           config-file: ./.github/codeql/codeql-config.yml
+          # Python's AlertSuppression query reads only explicit # codeql[rule-id] comments.
+          packs: ${{ matrix.language == 'python' && 'codeql/python-queries:AlertSuppression.ql' || '' }}
 
       - name: Analyze
+        id: analyze
         uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           category: "/language:${{ matrix.language }}"
+          output: sarif-results
+
+      # Dismiss only source-annotated findings on the default branch. The action reopens
+      # findings if the matching suppression annotation is removed in a later analysis.
+      - name: Dismiss intentional TLS protocol probe findings
+        if: github.ref == 'refs/heads/main' && matrix.language == 'python'
+        uses: advanced-security/dismiss-alerts@a18f986bdb40edba0dd7a74382c15d4a3d50a1c8 # v2.0.3
+        with:
+          sarif-id: ${{ steps.analyze.outputs.sarif-id }}
+          sarif-file: sarif-results/python.sarif
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

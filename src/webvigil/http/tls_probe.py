@@ -105,6 +105,10 @@ def _handshake(
         ssl.SSLSocket: The connected TLS socket (the caller closes it).
     """
     raw_sock = socket.create_connection((address or host, port), timeout=timeout)
+    # This handshake records the peer-selected protocol and certificate for the TLS inventory.
+    # Legacy negotiation is intentional: the scanner must be able to identify weak server support.
+    # It sends no HTTP or application data; the socket is closed immediately after inspection.
+    # codeql[py/insecure-protocol]
     return context.wrap_socket(raw_sock, server_hostname=host)
 
 
@@ -113,8 +117,8 @@ def _handshake_version(
 ) -> ssl.SSLSocket:
     """Perform one deliberately version-pinned TLS capability handshake."""
     raw_sock = socket.create_connection((address or host, port), timeout=timeout)
-    # This isolated handshake detects whether a server still accepts legacy TLS versions.
-    # It sends no HTTP/application data; the caller closes the socket immediately.
+    # This isolated, version-pinned handshake detects whether a server accepts a legacy TLS version.
+    # It sends only TLS handshake records, never HTTP or application data; the caller closes it.
     # codeql[py/insecure-protocol]
     return context.wrap_socket(raw_sock, server_hostname=host)
 
