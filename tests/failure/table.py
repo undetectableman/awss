@@ -155,6 +155,7 @@ DEPENDENCIES: Final[Mapping[str, str]] = {
     "webvigil.http.client:HttpClient.__aenter__": "crawl",
     "webvigil.checks.deps.osv:OsvProvider._client": "osv",
     "webvigil.http.tls_probe:_handshake": "checks",
+    "webvigil.http.tls_probe:_handshake_version": "checks",
     "webvigil.http.addresses:system_resolver": "resolver",
     "webvigil.api.client_address:_resolve_name": "api-proxies",
     # the files
