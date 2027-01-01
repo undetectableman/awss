@@ -33,20 +33,33 @@ function Install-WingetPackage([string]$Id) {
 Set-Location $Root
 Write-Host "AWSS setup - $Root"
 
+$PythonExe = $null
 $pythonOk = $false
-try {
-    & py -3.12 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,12) else 1)" 2>$null
-    $pythonOk = ($LASTEXITCODE -eq 0)
-} catch {}
+if (Get-Command py -ErrorAction SilentlyContinue) {
+    try {
+        & py -3.12 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,12) else 1)" 2>$null
+        $pythonOk = ($LASTEXITCODE -eq 0)
+        if ($pythonOk) { $PythonExe = (& py -3.12 -c "import sys; print(sys.executable)").Trim() }
+    } catch {}
+}
 if (-not $pythonOk -and (Get-Command python -ErrorAction SilentlyContinue)) {
     try {
         & python -c "import sys; raise SystemExit(0 if sys.version_info >= (3,12) else 1)" 2>$null
         $pythonOk = ($LASTEXITCODE -eq 0)
+        if ($pythonOk) { $PythonExe = (& python -c "import sys; print(sys.executable)").Trim() }
     } catch {}
 }
 if (-not $pythonOk) {
     if ($SkipToolInstall) { throw "Python 3.12+ is required." }
     Install-WingetPackage "Python.Python.3.12"
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        & py -3.12 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,12) else 1)" 2>$null
+        $pythonOk = ($LASTEXITCODE -eq 0)
+        if ($pythonOk) { $PythonExe = (& py -3.12 -c "import sys; print(sys.executable)").Trim() }
+    }
+}
+if (-not $pythonOk -or -not $PythonExe) {
+    throw "Python 3.12+ was not found after prerequisite setup."
 }
 
 $nodeOk = $false
@@ -86,12 +99,13 @@ if (-not $SkipDependencies) {
             $HasDevTools = ($LASTEXITCODE -eq 0)
         } catch {}
     }
+    # uv otherwise prefers its newest managed Python; keep sync on the interpreter checked above.
     if ($HasDevTools) {
         Write-Step "Updating existing development environment and preserving dev tools"
-        & uv sync --locked --extra web
+        & uv sync --locked --extra web --python "$PythonExe"
     } else {
         Write-Step "Installing locked Python runtime dependencies"
-        & uv sync --locked --extra web --no-dev
+        & uv sync --locked --extra web --no-dev --python "$PythonExe"
     }
     if ($LASTEXITCODE -ne 0) { throw "Python dependency installation failed (exit $LASTEXITCODE)." }
 
@@ -106,11 +120,7 @@ if (-not $SkipDependencies) {
 }
 
 Write-Step "AWSS prerequisites and dependencies are ready"
-if (Get-Command py -ErrorAction SilentlyContinue) {
-    $pythonVersion = & py -3.12 --version 2>&1
-} else {
-    $pythonVersion = & python --version 2>&1
-}
+$pythonVersion = & $PythonExe --version 2>&1
 Write-Host "Python: $pythonVersion"
 Write-Host "uv: $(& uv --version)"
 Write-Host "Node: $(& node --version)"
