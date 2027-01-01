@@ -21,6 +21,7 @@ RUN uv sync --locked --no-dev --no-editable ${EXTRAS}
 
 FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
 LABEL org.opencontainers.image.title="AWSS" \
+      org.opencontainers.image.source="https://github.com/undetectableman/awss" \
       org.opencontainers.image.description="Automated Web Security Assessment Framework — authorized web security assessment, safe by default." \
       org.opencontainers.image.licenses="Apache-2.0"
 
