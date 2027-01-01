@@ -1,0 +1,7 @@
+"""
+Web API: a FastAPI wrapper around the scan engine, with SQLite persistence.
+
+Only available with the ``web`` extra (``uv sync --extra web`` in a checkout). This
+package may import the engine and the reporters; the engine imports nothing from
+here — the boundary is enforced by import-linter.
+"""

@@ -1,0 +1,268 @@
+# =============================================================================
+# Project configuration (PEP 621) — built with Hatchling, managed with uv.
+#
+#   [project]                        metadata + engine/CLI runtime dependencies
+#   [project.optional-dependencies]  web    the Web API extra (uv sync --extra web)
+#   [dependency-groups] dev          lint / type / test tooling (installed by default)
+#   [tool.*]                         config for uv, ruff, black, mypy, import-linter, pytest
+#
+# Exact versions of the whole graph (direct + transitive) are pinned in uv.lock
+# (`uv lock`); the lines below are lower-bound floors only.
+# =============================================================================
+
+[project]
+name = "awss-security"
+version = "1.9.1"
+description = "Automated Web Security Assessment Framework — authorized web security assessment, safe by default."
+authors = [{ name = "Mahdi Zanganeh" }]
+maintainers = [{ name = "Mahdi Zanganeh" }]
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+keywords = [
+    "security",
+    "scanner",
+    "web",
+    "vulnerability",
+    "vulnerability-scanner",
+    "dast",
+    "appsec",
+    "devsecops",
+    "owasp",
+    "sarif",
+    "xss",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+    "Typing :: Typed",
+]
+
+dependencies = [
+    # The address guard and the proxy trust read private attributes of the transport, so the next major
+    # goes through the CI before it reaches an install (spec 023).
+    "httpx2[http2]>=2.16.0,<3",
+    # The CA bundle the engine trusts by default (`http/tls.py`, spec 023 ADR-1).
+    "certifi>=2026.10.23",
+    "pydantic>=2.13.5",
+    "typer>=0.27.2",
+    "rich>=15.0.0",
+    "jinja2>=3.1.6",
+    "cryptography>=50.0.2",
+    # The engine parses HTML with the Lexbor backend (`selectolax.lexbor`); 1.0 removed the older Modest one.
+    # The next major is left to Dependabot and the CI `package` job, which installs the newest allowed version.
+    "selectolax>=1.0.0,<2",
+    # Version-range evaluation for the dependency-fingerprint advisory match (spec 004, ADR-7).
+    "packaging>=26.3",
+    # Safe YAML parsing for OpenAPI / Swagger imports.
+    "PyYAML>=6.0.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/undetectableman/awss"
+Repository = "https://github.com/undetectableman/awss"
+Issues = "https://github.com/undetectableman/awss/issues"
+
+[project.optional-dependencies]
+web = [
+    "fastapi>=0.142.2",
+    "uvicorn[standard]>=0.52.4",
+    "sqlmodel>=0.0.47",
+    "alembic>=1.20.0",
+    "argon2-cffi>=25.1.0",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.32",
+]
+
+[project.scripts]
+# AWSS is the product-facing command. Keep the inherited names as compatibility aliases.
+awss = "webvigil.cli.app:main"
+awss-web = "webvigil.api.cli:main"
+webvigil = "webvigil.cli.app:main"
+webvigil-web = "webvigil.api.cli:main"
+
+[dependency-groups]
+dev = [
+    # Lint / format / type-check tooling for the Python project.
+    "ruff>=0.17.5",
+    "black>=26.10.1",
+    "mypy>=2.4.1",
+    # Architecture contract: `lint-imports` enforces engine purity (RNF-01 / ADR-1).
+    "import-linter>=2.16",
+    # Test runner and helpers.
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    # Coverage: the guard of the test-suite audit (issue #101) — a refactor of the tests must not
+    # lower the per-file line and branch coverage of `src/webvigil`.
+    "pytest-cov>=7.1.0",
+    # Starlette: the insecure/hardened fixture app for the integration test (RF-27).
+    "starlette>=1.10.0",
+    # jsonschema: validates the SARIF reporter output against the bundled 2.1.0 schema (ADR-7).
+    "jsonschema>=4.26.0",
+    # trustme: mints throwaway TLS certificates for the TLS-check tests (RF-19).
+    "trustme>=1.2.1",
+]
+
+# --- Packaging (Hatchling) ---------------------------------------------------
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The source distribution is the engine, the CLI and the Web API, plus what a packager needs to
+# read the project. The dashboard (`web/`), the tests, the specs, the CI and the local caches live
+# in the repository only: a published package is not a copy of the repository.
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/README.md",
+    "/LICENSE",
+    "/docs/third-party-notices.md",
+    "/CHANGELOG.md",
+    "/SECURITY.md",
+    "/webvigil.example.toml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/webvigil"]
+artifacts = [
+    "src/webvigil/reporting/templates/*",
+    "src/webvigil/api/migrations/**/*.py",
+    "src/webvigil/api/migrations/script.py.mako",
+    "src/webvigil/checks/deps/data/*.json",
+    "src/webvigil/checks/disclosure/data/*.toml",
+]
+
+# --- Resolution (uv) ---------------------------------------------------------
+# `uv lock` only takes a release that has been public for a week: the same cooldown as Dependabot
+# and pnpm (`minimumReleaseAge`), so a hijacked release is usually pulled before it reaches the
+# lock. A security fix younger than that is let in for its one package with `exclude-newer-package`.
+[tool.uv]
+exclude-newer = "7 days"
+
+# --- Lint (ruff: replaces flake8 + isort, reads pyproject natively) ----------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+# Auto-generated Alembic revisions keep Alembic's own style.
+extend-exclude = ["src/webvigil/api/migrations/versions"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, pyupgrade, bugbear, flake8-simplify,
+# flake8-comprehensions, ruff-native, pydocstyle (D213 by name: the Google convention turns it off).
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF", "D", "D213"]
+ignore = [
+    "D1",  # missing docstrings (D100 to D107) stay out of the gate for now; drop this as each module is documented
+    "D212",  # the house style opens a docstring with a lone `"""` and the summary on the next line (D213)
+    "D205",  # the summary may be a paragraph that wraps, followed by a blank line
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["webvigil"]
+
+[tool.ruff.lint.pydocstyle]
+# Google sections (`Args:`, `Returns:`, `Raises:`), as in the docstrings.
+convention = "google"
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's parameter markers are designed to be called in argument defaults.
+extend-immutable-calls = ["fastapi.Query", "fastapi.Path", "fastapi.Body", "fastapi.Header"]
+
+# --- Format (black) ---------------------------------------------------------
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+# --- Types (mypy, strict) --------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+# Type-checking covers the shipped package only; `tests/` is exercised by pytest.
+files = ["src"]
+# Auto-generated Alembic revisions use dynamic sqlmodel attributes mypy can't see.
+exclude = ["^src/webvigil/api/migrations/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["selectolax.*"]
+ignore_missing_imports = true
+
+# --- Coverage (pytest-cov) -------------------------------------------------
+# Not part of the default `pytest` run: `uv run pytest --cov` measures it (issue #101 uses the
+# per-file numbers as the guard when tests are merged or removed).
+[tool.coverage.run]
+source = ["src/webvigil"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+# --- Tests (pytest) --------------------------------------------------------
+[tool.pytest.ini_options]
+# The 15 slowest tests end every run, so a new slow one shows up in review (#307).
+addopts = "-ra -q --durations=15"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# A wider loop is an explicit `loop_scope=` on the fixture, never inherited from its scope (#312).
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+# Declares the marker that `tests/http_mock.py` reads, so pytest does not flag it as unknown.
+markers = [
+    "httpx_mock(*, assert_all_responses_were_requested=True): configure the `httpx_mock` fixture.",
+]
+filterwarnings = [
+    # A model validator that returns another object is dropped by `Model(...)` (#313).
+    "error:A custom validator is returning a value other than:UserWarning",
+]
+
+# --- Architecture contract (import-linter — RNF-01 / ADR-1) ---------------
+[tool.importlinter]
+root_package = "webvigil"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Engine stays independent of UI and persistence"
+type = "forbidden"
+source_modules = [
+    "webvigil.core",
+    "webvigil.http",
+    "webvigil.crawler",
+    "webvigil.checks",
+    "webvigil.reporting",
+]
+forbidden_modules = [
+    "typer",
+    "rich",
+    "fastapi",
+    "sqlmodel",
+    "alembic",
+    "pyjwt",
+    "jwt",
+    "argon2",
+    "uvicorn",
+    "webvigil.cli",
+    "webvigil.api",
+]
+
+[[tool.importlinter.contracts]]
+name = "CLI and Web API do not import each other"
+type = "independence"
+modules = [
+    "webvigil.cli",
+    "webvigil.api",
+]

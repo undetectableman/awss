@@ -1,0 +1,2518 @@
+{
+  "components": {
+    "schemas": {
+      "CheckCount": {
+        "description": "How many findings one check produced in a scan.\n\nAttributes:\n    check_id (str): The check.\n    count (int): Its findings in the scan.",
+        "properties": {
+          "check_id": {
+            "title": "Check Id",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "check_id",
+          "count"
+        ],
+        "title": "CheckCount",
+        "type": "object"
+      },
+      "CheckError": {
+        "description": "A check that raised instead of returning findings.\n\nAttributes:\n    check_id (str): Identifier of the check that failed.\n    message (str): The exception message, or its type name when empty.\n    traceback (str): Formatted traceback, for the report's error section.",
+        "properties": {
+          "check_id": {
+            "title": "Check Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "traceback": {
+            "title": "Traceback",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_id",
+          "message",
+          "traceback"
+        ],
+        "title": "CheckError",
+        "type": "object"
+      },
+      "CheckErrorOut": {
+        "description": "A check that failed: which one and why. The traceback stays in the report.",
+        "properties": {
+          "check_id": {
+            "title": "Check Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_id",
+          "message"
+        ],
+        "title": "CheckErrorOut",
+        "type": "object"
+      },
+      "CheckOut": {
+        "description": "One registered check, for the check-catalogue endpoint.",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "cwe": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cwe",
+            "type": "array"
+          },
+          "default_severity": {
+            "title": "Default Severity",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "category",
+          "mode",
+          "default_severity",
+          "cwe",
+          "references"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "Confidence": {
+        "description": "How sure the check is that the finding is real (not a false positive).\n\nAttributes:\n    LOW (int): Heuristic match; may need manual confirmation.\n    MEDIUM (int): Reproduced once, or a strong single signal.\n    HIGH (int): Confirmed, typically by a baseline-absent reproduction.",
+        "enum": [
+          10,
+          20,
+          30
+        ],
+        "title": "Confidence",
+        "type": "integer"
+      },
+      "DetectionMethod": {
+        "description": "How a client-side library was identified.\n\nOrdered loosely by how much the method can be trusted, most reliable first.\n\nAttributes:\n    HASH (str): Exact SHA-1 of a fetched in-scope file.\n    SRI (str): A Subresource Integrity hash in the HTML matched a known file.\n    FILENAME (str): Version captured from the resource filename.\n    FILECONTENT (str): Version captured from a banner or comment in a body.\n    URI (str): Library \u2014 and rarely a version \u2014 inferred from the URL path.",
+        "enum": [
+          "hash",
+          "sri",
+          "filename",
+          "filecontent",
+          "uri"
+        ],
+        "title": "DetectionMethod",
+        "type": "string"
+      },
+      "EvidenceItem": {
+        "description": "One labelled snippet backing a finding (headers, a cookie line, a certificate...).\n\nAttributes:\n    label (str): Short human-readable name for the snippet.\n    content (str): The snippet itself, trimmed to a bounded size by\n        :meth:`of` (and on validation, so a report read from a file is bounded too).",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "content"
+        ],
+        "title": "EvidenceItem",
+        "type": "object"
+      },
+      "EvidenceOut": {
+        "description": "One labelled evidence snippet.",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "content"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
+      "FailOn": {
+        "enum": [
+          "none",
+          "info",
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ],
+        "type": "string"
+      },
+      "Finding": {
+        "description": "A single issue reported by a check.\n\nAttributes:\n    check_id (str): Identifier of the check that produced this finding.\n    severity (Severity): How serious the issue is.\n    confidence (Confidence): How sure the check is that it is real.\n    title (str): One-line summary shown in reports.\n    description (str): Full explanation of the issue.\n    location (Location): Where the issue was observed.\n    remediation (str): How to fix it.\n    evidence (tuple[EvidenceItem, ...]): Labelled snippets backing the\n        finding. Defaults to empty.\n    cwe (tuple[int, ...]): Relevant CWE identifiers. Defaults to empty.\n    references (tuple[str, ...]): Further-reading URLs. Defaults to empty.\n    fingerprint (str): Stable identity from :func:`compute_fingerprint`;\n        must be non-empty.",
+        "properties": {
+          "check_id": {
+            "title": "Check Id",
+            "type": "string"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "cwe": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cwe",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "fingerprint": {
+            "minLength": 1,
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "references": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "remediation": {
+            "title": "Remediation",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "check_id",
+          "severity",
+          "confidence",
+          "title",
+          "description",
+          "location",
+          "remediation",
+          "fingerprint"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "FindingOut": {
+        "description": "One finding in a scan-detail response; severity and confidence as names, not ints.\n\n``status`` and ``suppression`` are the Web layer's view (spec 028, P0.3): the effective\nstate the event history resolves to, and the winning event's metadata when the finding is\nsuppressed. They default open / empty, so a caller that does not resolve anything still\nbuilds the same response as before. ``id`` is the finding row's key \u2014 what a suppression\naction is recorded under \u2014 so the dashboard can act on a finding it listed.",
+        "properties": {
+          "check_id": {
+            "title": "Check Id",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "string"
+          },
+          "cwe": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Cwe",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationOut"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "remediation": {
+            "title": "Remediation",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "default": "open",
+            "title": "Status",
+            "type": "string"
+          },
+          "suppression": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuppressionEventOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "check_id",
+          "severity",
+          "confidence",
+          "title",
+          "description",
+          "location",
+          "remediation",
+          "evidence",
+          "cwe",
+          "references",
+          "fingerprint"
+        ],
+        "title": "FindingOut",
+        "type": "object"
+      },
+      "FindingPage": {
+        "description": "A page of a scan's findings, with how many match the filters in all.\n\nAttributes:\n    items (list[FindingOut]): The findings on this page.\n    next_cursor (str | None): Opaque cursor for the next page, or ``None``\n        on the last page.\n    total (int): Every finding that matches the filters, across all pages.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "FindingPage",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthOut": {
+        "description": "The health endpoint's payload: liveness and the tool version.",
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "HealthOut",
+        "type": "object"
+      },
+      "HostInventoryEntry": {
+        "description": "A hostname observed in already-fetched content; it is never a scan seed.",
+        "properties": {
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "in_scope": {
+            "title": "In Scope",
+            "type": "boolean"
+          },
+          "source_origins": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Source Origins",
+            "type": "array"
+          },
+          "sources": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "host",
+          "in_scope"
+        ],
+        "title": "HostInventoryEntry",
+        "type": "object"
+      },
+      "Location": {
+        "description": "Where a finding was observed.\n\nAttributes:\n    url (str): The URL the finding is anchored to.\n    method (str): HTTP method used. Defaults to ``\"GET\"``.\n    param (str | None): Query or form parameter name, when the finding is\n        about a specific input.\n    header (str | None): Header name, when the finding is about a header.\n    cookie (str | None): Cookie name, when the finding is about a cookie.",
+        "properties": {
+          "cookie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cookie"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "method": {
+            "default": "GET",
+            "title": "Method",
+            "type": "string"
+          },
+          "param": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Param"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "Location",
+        "type": "object"
+      },
+      "LocationOut": {
+        "description": "A finding's location in a response.",
+        "properties": {
+          "cookie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cookie"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "method": {
+            "default": "GET",
+            "title": "Method",
+            "type": "string"
+          },
+          "param": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Param"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "LocationOut",
+        "type": "object"
+      },
+      "LoginIn": {
+        "description": "Login body.",
+        "properties": {
+          "password": {
+            "format": "password",
+            "maxLength": 256,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "username": {
+            "maxLength": 64,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginIn",
+        "type": "object"
+      },
+      "LoginSummary": {
+        "description": "What an automated login did during a scan (spec 019) \u2014 facts only.\n\nAttributes:\n    relogins (int): Re-authentications attempted after the first login, failed\n        ones included.\n    session_lost (bool): ``True`` when the session dropped and could not be recovered\n        (the re-login budget ran out).\n    confirmed (bool): ``False`` when the first login could not be verified (no marker,\n        no ``check_url`` and an unclear page). Defaults to ``True``.",
+        "properties": {
+          "confirmed": {
+            "default": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "relogins": {
+            "minimum": 0.0,
+            "title": "Relogins",
+            "type": "integer"
+          },
+          "session_lost": {
+            "title": "Session Lost",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "relogins",
+          "session_lost"
+        ],
+        "title": "LoginSummary",
+        "type": "object"
+      },
+      "Page_ScanSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScanSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ScanSummary]",
+        "type": "object"
+      },
+      "PasswordChangeIn": {
+        "description": "Password-change body: the current password plus the new one.",
+        "properties": {
+          "current_password": {
+            "format": "password",
+            "maxLength": 256,
+            "title": "Current Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "new_password": {
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "New Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "PasswordChangeIn",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "description": "Schema returned by GET /api/config/profiles.\n\nUsed by the frontend to populate the profile selector and by the API\ndocumentation.",
+        "properties": {
+          "allowed_checks": {
+            "description": "Complete list of check IDs permitted under this profile. A scan using this profile will only execute checks in this list. Combined with manual disabled_checks overrides.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Checks",
+            "type": "array"
+          },
+          "auth_required_on_active": {
+            "description": "Whether this profile requires an authorization attestation when scan mode is set to ACTIVE. Profile C and B require this; Profile A does not.",
+            "title": "Auth Required On Active",
+            "type": "boolean"
+          },
+          "description": {
+            "description": "Brief description of the profile's purpose and scope",
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled_kinds": {
+            "description": "Injection engine kinds that are auto-enabled for this profile. These affect the selected_kinds set passed to the injection engine.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Enabled Kinds",
+            "type": "array"
+          },
+          "id": {
+            "description": "Profile identifier used in scan configuration. One of: 'passive_only', 'safe_active', 'advanced_authorized'",
+            "title": "Id",
+            "type": "string"
+          },
+          "limits": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "description": "Per-check limits for injection engine passes (e.g., URL counts for XSS scans). Empty dict means no per-check limits.",
+            "title": "Limits",
+            "type": "object"
+          },
+          "name": {
+            "description": "Human-readable profile name displayed in the UI",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "allowed_checks",
+          "enabled_kinds",
+          "auth_required_on_active"
+        ],
+        "title": "ProfileOut",
+        "type": "object"
+      },
+      "ScanCreate": {
+        "description": "New-scan request body.\n\nAttributes:\n    target (str): The URL to scan, at most ``TARGET_MAX_CHARS``; validated with\n        :meth:`~webvigil.core.target.Target.parse`.\n    mode (ScanMode): Passive (default) or Active.\n    scope (Scope): Crawl breadth. Defaults to\n        :attr:`~webvigil.core.target.Scope.HOST`.\n    max_pages (int | None): Crawler page cap; 1 to ``MAX_PAGES_LIMIT`` when given.\n    delay_ms (int | None): Delay between requests; 0 to ``DELAY_MS_LIMIT`` when given.\n    follow_robots (bool | None): Honour ``robots.txt``.\n    authorized_by (str | None): Required for an Active scan; at most\n        ``AUTHORIZED_BY_MAX_CHARS``.\n    fail_on (FailOn | None): Recorded on the scan for later report exit\n        codes.\n    disabled_checks (list[str]): Check ids to skip, at most ``DISABLED_CHECKS_MAX_ITEMS`` of\n        at most ``CHECK_ID_MAX_CHARS`` each. Defaults to empty.\n    profile (ScanProfile | None): Scan profile to use. One of: ``PASSIVE_ONLY``,\n        ``SAFE_ACTIVE``, ``ADVANCED_AUTHORIZED``. When provided, it overrides\n        the check selection based on the profile's allowed checks.",
+        "properties": {
+          "authorized_by": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorized By"
+          },
+          "delay_ms": {
+            "anyOf": [
+              {
+                "maximum": 60000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delay Ms"
+          },
+          "disabled_checks": {
+            "default": [],
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Disabled Checks",
+            "type": "array"
+          },
+          "fail_on": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailOn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follow_robots": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Robots"
+          },
+          "max_pages": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 10000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Pages"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ScanMode",
+            "default": "passive"
+          },
+          "opt_in_checks": {
+            "default": [],
+            "items": {
+              "maxLength": 128,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Opt In Checks",
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope",
+            "default": "host"
+          },
+          "target": {
+            "maxLength": 2048,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "ScanCreate",
+        "type": "object"
+      },
+      "ScanDefaults": {
+        "description": "The default scan options, so the UI's new-scan form can pre-fill them.",
+        "properties": {
+          "delay_ms": {
+            "title": "Delay Ms",
+            "type": "integer"
+          },
+          "fail_on": {
+            "title": "Fail On",
+            "type": "string"
+          },
+          "follow_robots": {
+            "title": "Follow Robots",
+            "type": "boolean"
+          },
+          "max_pages": {
+            "title": "Max Pages",
+            "type": "integer"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "scope",
+          "max_pages",
+          "delay_ms",
+          "follow_robots",
+          "fail_on"
+        ],
+        "title": "ScanDefaults",
+        "type": "object"
+      },
+      "ScanMetadata": {
+        "description": "Everything about a scan except the findings themselves.\n\nAttributes:\n    target (str): The normalized entry URL that was scanned.\n    mode (ScanMode): Passive or Active.\n    scope (Scope): How wide the crawl was allowed to reach.\n    tool_version (str): AWSS version that produced the result.\n    started_at (datetime): When the scan started (UTC).\n    finished_at (datetime): When the scan finished (UTC).\n    pages_scanned (int): Number of pages the crawler fetched.\n    counts (dict[str, int]): Finding count per severity name, including\n        zero buckets. A :class:`ScanResult` always recomputes it from its findings.\n    authorized_by (str | None): Active-Mode authorization attestation, or\n        ``None`` for a passive scan.\n    authenticated (bool): Records only *that* cookies were supplied for an\n        authenticated scan (spec 007) \u2014 never a cookie name or value.\n    login (LoginSummary | None): The outcome of an automated login (spec 019), or\n        ``None`` when none was configured. Never a username, a cookie or a password.",
+        "properties": {
+          "authenticated": {
+            "default": false,
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "authorized_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorized By"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoginSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ScanMode"
+          },
+          "pages_scanned": {
+            "minimum": 0.0,
+            "title": "Pages Scanned",
+            "type": "integer"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "mode",
+          "scope",
+          "tool_version",
+          "started_at",
+          "finished_at",
+          "pages_scanned",
+          "counts"
+        ],
+        "title": "ScanMetadata",
+        "type": "object"
+      },
+      "ScanMode": {
+        "description": "Safe Mode (default) versus opt-in Active Mode.\n\nAttributes:\n    PASSIVE (str): Observation only \u2014 safe to point at production.\n    ACTIVE (str): Sends crafted requests; requires an authorization.",
+        "enum": [
+          "passive",
+          "active"
+        ],
+        "title": "ScanMode",
+        "type": "string"
+      },
+      "ScanOut": {
+        "description": "The full scan-detail response: everything in :class:`ScanSummary` plus the extras.\n\nAttributes:\n    authorized_by (str | None): Active-Mode attestation.\n    tool_version (str | None): AWSS version that ran the scan.\n    error (str | None): Failure message, when applicable.\n    pages_scanned (int): Pages the crawler fetched.\n    options (dict[str, Any]): The request's extra options.\n    technologies (list[TechnologyOut]): The detected-technology inventory.\n    host_inventory (list[HostInventoryEntry]): Hosts observed in fetched content only.\n    warnings (list[str]): What the scan could not do, such as stopping at a request limit.\n    check_errors (list[CheckErrorOut]): The checks that failed, so their results are missing.",
+        "properties": {
+          "authorized_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorized By"
+          },
+          "check_errors": {
+            "items": {
+              "$ref": "#/components/schemas/CheckErrorOut"
+            },
+            "title": "Check Errors",
+            "type": "array"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "has_warnings": {
+            "default": false,
+            "title": "Has Warnings",
+            "type": "boolean"
+          },
+          "host_inventory": {
+            "items": {
+              "$ref": "#/components/schemas/HostInventoryEntry"
+            },
+            "title": "Host Inventory",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "imported": {
+            "default": false,
+            "title": "Imported",
+            "type": "boolean"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "options": {
+            "additionalProperties": true,
+            "title": "Options",
+            "type": "object"
+          },
+          "pages_scanned": {
+            "title": "Pages Scanned",
+            "type": "integer"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "technologies": {
+            "items": {
+              "$ref": "#/components/schemas/TechnologyOut"
+            },
+            "title": "Technologies",
+            "type": "array"
+          },
+          "tool_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Version"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "mode",
+          "scope",
+          "status",
+          "counts",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "authorized_by",
+          "tool_version",
+          "error",
+          "pages_scanned",
+          "options",
+          "technologies",
+          "host_inventory",
+          "warnings",
+          "check_errors"
+        ],
+        "title": "ScanOut",
+        "type": "object"
+      },
+      "ScanProfile": {
+        "description": "Supported scan profiles with their intended use cases.\n\nThe enum values are the lowercase profile ids used on the API wire\n(``POST /scans`` body), in ``GET /config/profiles``, and in the stored\noptions blob; names are used for internal policy lookup.",
+        "enum": [
+          "passive_only",
+          "safe_active",
+          "advanced_authorized"
+        ],
+        "title": "ScanProfile",
+        "type": "string"
+      },
+      "ScanResult": {
+        "description": "The complete outcome of one scan.\n\nAttributes:\n    schema_version (int): The version of the report's JSON shape\n        (:data:`SCHEMA_VERSION`). A report written by a newer AWSS version than this one\n        is refused with a message that says to upgrade; one without the field is a\n        pre-1.0 report and reads as version 1; a value that is not an integer is\n        refused. Defaults to the current version.\n    metadata (ScanMetadata): Everything about the run except the findings.\n    findings (tuple[Finding, ...]): The deduplicated findings.\n    technologies (tuple[Technology, ...]): Detected client-side libraries.\n        Defaults to empty.\n    host_inventory (tuple[HostInventoryEntry, ...]): Hostnames observed in fetched content;\n        entries are descriptive only and never become crawl seeds. Defaults to empty.\n    errors (tuple[CheckError, ...]): Checks that raised. Defaults to empty.\n    warnings (tuple[str, ...]): Non-fatal notices raised during the scan.\n        Defaults to empty.\n    pass_failed (bool): Whether a scan pass raised and its results are missing. It lives\n        only in memory, for the exit code: the warnings name the pass in the report, and\n        the JSON shape does not change. Defaults to ``False``.",
+        "properties": {
+          "errors": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CheckError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "host_inventory": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HostInventoryEntry"
+            },
+            "title": "Host Inventory",
+            "type": "array"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/ScanMetadata"
+          },
+          "pass_failed": {
+            "default": false,
+            "title": "Pass Failed",
+            "type": "boolean"
+          },
+          "schema_version": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "technologies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Technology"
+            },
+            "title": "Technologies",
+            "type": "array"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "metadata",
+          "findings"
+        ],
+        "title": "ScanResult",
+        "type": "object"
+      },
+      "ScanStatus": {
+        "description": "Lifecycle state of a stored scan.\n\nAttributes:\n    QUEUED (str): Waiting for the runner's execution slot.\n    RUNNING (str): Currently executing.\n    COMPLETED (str): Finished; findings are stored.\n    FAILED (str): Ended with a controlled engine error or a crash.\n    CANCELLED (str): Cancelled by the user.\n    INTERRUPTED (str): Left ``RUNNING`` by a process that died; recovered on\n        the next startup.",
+        "enum": [
+          "queued",
+          "running",
+          "completed",
+          "failed",
+          "cancelled",
+          "interrupted"
+        ],
+        "title": "ScanStatus",
+        "type": "string"
+      },
+      "ScanSummary": {
+        "description": "A scan as it appears in the list endpoint \u2014 identity, status, severity counts.",
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "has_warnings": {
+            "default": false,
+            "title": "Has Warnings",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "imported": {
+            "default": false,
+            "title": "Imported",
+            "type": "boolean"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "mode",
+          "scope",
+          "status",
+          "counts",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "ScanSummary",
+        "type": "object"
+      },
+      "Scope": {
+        "description": "How wide the scan is allowed to reach.\n\nAttributes:\n    HOST (str): Only the exact target host.\n    SUBDOMAINS (str): The target's registrable domain and any subdomain.",
+        "enum": [
+          "host",
+          "subdomains"
+        ],
+        "title": "Scope",
+        "type": "string"
+      },
+      "SetupIn": {
+        "description": "First-run setup body: the credentials for the single account.",
+        "properties": {
+          "password": {
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 8,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "SetupIn",
+        "type": "object"
+      },
+      "SetupStatusOut": {
+        "description": "What the UI needs on load to route a visitor: is first-run setup pending, and\nis this request already signed in.\n\n``authenticated`` is here, and not behind ``GET /api/auth/me``, so the login\npage can learn it without a 401 (which the browser logs as a console error).\nIt only says whether the caller's own cookie is valid.",
+        "properties": {
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "needs_setup": {
+            "title": "Needs Setup",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "needs_setup",
+          "authenticated"
+        ],
+        "title": "SetupStatusOut",
+        "type": "object"
+      },
+      "Severity": {
+        "description": "How serious a finding is.\n\nOrdered, so ``>=`` comparisons drive ``--fail-on``. The values are spaced\nby ten to leave room for intermediate levels without a renumber.\n\nAttributes:\n    INFO (int): Informational only \u2014 no action required.\n    LOW (int): Minor issue, low real-world impact.\n    MEDIUM (int): Should be fixed, but not urgent.\n    HIGH (int): Serious issue, fix promptly.\n    CRITICAL (int): Severe issue, fix immediately.",
+        "enum": [
+          0,
+          10,
+          20,
+          30,
+          40
+        ],
+        "title": "Severity",
+        "type": "integer"
+      },
+      "SuppressionAction": {
+        "enum": [
+          "suppress",
+          "unsuppress"
+        ],
+        "type": "string"
+      },
+      "SuppressionEventOut": {
+        "description": "One append-only suppression action on a finding (spec 028, P0.3), as the API returns it.\n\nAttributes:\n    id (int): The event's primary key \u2014 the deterministic order key the\n        effective state resolves on.\n    scope (str): ``\"single\"`` (one finding) or ``\"global\"`` (every finding\n        with the fingerprint).\n    action (str): ``\"suppress\"`` or ``\"unsuppress\"``.\n    scan_id (int | None): Owning scan for a single-scope event; ``None``\n        for a global one.\n    finding_id (int | None): Target finding for a single-scope event;\n        ``None`` for a global one.\n    fingerprint (str | None): The 16-hex identity a global event rules on;\n        ``None`` for a single-scope event.\n    reason (str | None): The free-text rationale, bounded at the API\n        boundary; ``None`` when none was given.\n    username (str): The account that recorded the event.\n    created_at (datetime): When it was recorded (UTC).",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "scan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Id"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "action",
+          "scan_id",
+          "finding_id",
+          "fingerprint",
+          "reason",
+          "username",
+          "created_at"
+        ],
+        "title": "SuppressionEventOut",
+        "type": "object"
+      },
+      "SuppressionRequest": {
+        "description": "Suppression request body (spec 028, P0.3).\n\nAttributes:\n    action (SuppressionAction): ``\"suppress\"`` or ``\"unsuppress\"`` \u2014 a closed set,\n        so anything else is a 422, not a stored row.\n    reason (Text | None): Free-text rationale, truncated to the ``Text`` bound when\n        given; never refused for length.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/SuppressionAction"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "SuppressionRequest",
+        "type": "object"
+      },
+      "Technology": {
+        "description": "One client-side library seen on the target.\n\nAttributes:\n    name (str): Library name as Retire.js knows it (e.g. ``\"jquery\"``).\n    version (str | None): Detected version, or ``None`` when only the\n        library could be identified.\n    detection (DetectionMethod): How the library (and version) was found.\n    source_url (str): URL of the resource the detection came from.\n    vulnerable (bool): ``True`` when at least one advisory matched the\n        detected version. Defaults to ``False``.\n    advisories (tuple[str, ...]): Advisory identifiers (CVE / GHSA / OSV)\n        affecting this version. Empty unless ``vulnerable`` is ``True``.",
+        "properties": {
+          "advisories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Advisories",
+            "type": "array"
+          },
+          "detection": {
+            "$ref": "#/components/schemas/DetectionMethod"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "vulnerable": {
+            "default": false,
+            "title": "Vulnerable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "detection",
+          "source_url"
+        ],
+        "title": "Technology",
+        "type": "object"
+      },
+      "TechnologyOut": {
+        "description": "One detected client-side library (spec 004, RF-17). Detail payload only.\n\nAttributes:\n    name (str): Library name.\n    version (str | None): Detected version, or ``None``.\n    detection (str): How it was found (the ``DetectionMethod`` value).\n    source_url (str): URL the detection came from.\n    vulnerable (bool): Whether an advisory matched.\n    advisories (list[str]): Matching advisory identifiers.",
+        "properties": {
+          "advisories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Advisories",
+            "type": "array"
+          },
+          "detection": {
+            "title": "Detection",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "vulnerable": {
+            "title": "Vulnerable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "detection",
+          "source_url",
+          "vulnerable",
+          "advisories"
+        ],
+        "title": "TechnologyOut",
+        "type": "object"
+      },
+      "UserOut": {
+        "description": "The current user, as returned by the auth endpoints.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "created_at"
+        ],
+        "title": "UserOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "AWSS API",
+    "version": "1.9.1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "description": "Verify the credentials and set the session cookie. 401 on a mismatch, 429 after too many.",
+        "operationId": "login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "description": "Clear the session cookie. Always succeeds, authenticated or not.",
+        "operationId": "logout_api_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "description": "The current user, for the UI to render the session state.",
+        "operationId": "me_api_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/password": {
+      "post": {
+        "description": "Change the password after re-checking the current one. 403 if it is wrong, 429 after too many,\n409 if another change got there first.\n\nThe re-check is throttled like a login: a stolen session must not become an unlimited oracle\nfor the current password. Every other session is signed out; this one gets a fresh cookie and\nstays signed in.",
+        "operationId": "change_password_api_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/checks": {
+      "get": {
+        "description": "The full check catalogue \u2014 the same list as ``awss list-checks``, with metadata.",
+        "operationId": "list_checks_api_checks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckOut"
+                  },
+                  "title": "Response List Checks Api Checks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Checks",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/config/defaults": {
+      "get": {
+        "description": "The default scan options, so the UI's new-scan form can pre-fill sensible values.",
+        "operationId": "config_defaults_api_config_defaults_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanDefaults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Config Defaults",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/config/profiles": {
+      "get": {
+        "description": "Return the three scan profiles with their exact check-ID lists.\n\nUsed by the frontend to populate the profile selector and CLI for ``--profile``.",
+        "operationId": "list_profiles_api_config_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileOut"
+                  },
+                  "title": "Response List Profiles Api Config Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Profiles",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "description": "Liveness probe and tool version. The only unauthenticated endpoint besides setup.",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/api/scans": {
+      "get": {
+        "description": "Newest scans first, optionally filtered by ``status``, cursor-paginated by ``limit``.",
+        "operationId": "list_scans_api_scans_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ScanStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ScanSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Scans",
+        "tags": [
+          "scans"
+        ]
+      },
+      "post": {
+        "description": "Queue a scan and wake the runner. Returns the new scan row (status ``queued``).\n\n429 when ``MAX_QUEUED_SCANS`` are already waiting.",
+        "operationId": "create_scan_api_scans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Scan",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/api/scans/import": {
+      "post": {
+        "description": "Import a validated canonical AWSS JSON report into history without running a scan.",
+        "operationId": "import_report_api_scans_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanResult"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Report",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/api/scans/{scan_id}": {
+      "delete": {
+        "description": "Delete a finished scan and its findings (cascade). 409 if it is still active.",
+        "operationId": "delete_scan_api_scans__scan_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Scan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Scan",
+        "tags": [
+          "scans"
+        ]
+      },
+      "get": {
+        "description": "One scan's full detail \u2014 metadata, options, and the detected-technology inventory.",
+        "operationId": "get_scan_api_scans__scan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Scan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Scan",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/api/scans/{scan_id}/cancel": {
+      "post": {
+        "description": "Cancel a running or queued scan. 409 if it is already finished or not cancellable.",
+        "operationId": "cancel_scan_api_scans__scan_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Scan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Scan",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/api/scans/{scan_id}/findings": {
+      "get": {
+        "description": "A page of a scan's findings, sorted severity-descending then check id / URL / sub-location.\n\nOptionally filtered by ``check_id``, a minimum ``severity``, and ``q``: a case-insensitive\nsubstring of the title, the URL, or the parameter, header or cookie name. ``total`` counts\nevery match. The findings are written once, when the scan completes, so an offset cursor\nis stable between pages.",
+        "operationId": "list_findings_api_scans__scan_id__findings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Scan Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "check_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Check Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_suppressed",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Suppressed",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Findings",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/api/scans/{scan_id}/findings/checks": {
+      "get": {
+        "description": "The checks that found something in a scan, each with its number of findings, by check id.",
+        "operationId": "list_finding_checks_api_scans__scan_id__findings_checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Scan Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckCount"
+                  },
+                  "title": "Response List Finding Checks Api Scans  Scan Id  Findings Checks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Finding Checks",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/api/scans/{scan_id}/findings/{finding_id}/suppression": {
+      "post": {
+        "description": "Record a suppression or unsuppression on a finding \u2014 for it alone, or for every finding\nsharing its fingerprint when ``scope=global``.\n\n404 when the scan or the finding is unknown (or the finding belongs to another scan);\n409 when the scan has no results to act on; 422 for a non-string action or scope.\nReturns the stored event.",
+        "operationId": "set_suppression_api_scans__scan_id__findings__finding_id__suppression_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Scan Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Finding Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "single",
+              "enum": [
+                "single",
+                "global"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuppressionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuppressionEventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Suppression",
+        "tags": [
+          "suppression"
+        ]
+      }
+    },
+    "/api/scans/{scan_id}/report": {
+      "get": {
+        "description": "Render a finished scan into ``json`` / ``sarif`` / ``html`` / ``md`` from the stored\nrows. ``download=false`` serves it inline. 409 when the scan has no results.",
+        "operationId": "download_report_api_scans__scan_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Scan Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "maxLength": 4096,
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "download",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Download",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/setup": {
+      "get": {
+        "description": "Whether first-run setup is still needed and whether the caller is signed in.\n\nUnauthenticated: the UI checks it on load, and a missing session is\n``authenticated: false``, never a 401.",
+        "operationId": "setup_status_api_setup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Setup Status",
+        "tags": [
+          "setup"
+        ]
+      },
+      "post": {
+        "description": "Create the single account. Unauthenticated, but 409s once an account exists, and 429s\nwhile every password-check slot is taken.",
+        "operationId": "create_first_user_api_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create First User",
+        "tags": [
+          "setup"
+        ]
+      }
+    }
+  }
+}

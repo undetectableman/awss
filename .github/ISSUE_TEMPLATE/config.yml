@@ -1,0 +1,3 @@
+# Issue form configuration — consumed by GitHub when opening a new issue.
+# Keep private security reporting instructions in SECURITY.md; do not point to an unrelated repository.
+blank_issues_enabled: false

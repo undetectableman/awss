@@ -1,0 +1,122 @@
+"""
+Open-redirect detector — an off-site value is honoured in the redirect target (RF-11).
+
+AWSS inspects the ``Location`` header (and a ``<meta refresh>`` /
+``location.href`` in the body); it never follows the redirect to the sentinel
+host (RF-02) — the HTTP layer has already refused the off-scope hop and recorded
+it in ``final_location``.
+"""
+
+from __future__ import annotations
+
+import re
+from urllib.parse import urlsplit
+
+from webvigil.checks.injection import payloads
+from webvigil.checks.injection.detect import DetectCtx
+from webvigil.checks.injection.models import Baseline, InjectionHit, InjectionPoint
+from webvigil.core.findings import Confidence, Severity
+from webvigil.core.urls import resolve_url
+from webvigil.http.client import Response
+
+_CHECK_ID = "injection.redirect.open"
+_SENTINEL = payloads.REDIRECT_SENTINEL
+# Every repetition is bounded: the patterns read text the scanned site chose, and an open-ended
+# run before the sentinel costs time proportional to the square of the body.
+_META_RE = re.compile(
+    r"http-equiv\s{0,20}=[\"']?refresh[\"']?[^>]{0,500}?\burl\s{0,20}="
+    r"\s{0,20}[\"']?([^\"'\s>]{1,500})",
+    re.I,
+)
+_JS_RE = re.compile(
+    r"location\s{0,20}(?:\.\s{0,20}(?:href|replace)\s{0,20})?[=(]"
+    r"\s{0,20}[\"']([^\"']{1,500})[\"']",
+    re.I,
+)
+
+
+async def detect(point: InjectionPoint, baseline: Baseline, ctx: DetectCtx) -> list[InjectionHit]:
+    """
+    Args:
+        point (InjectionPoint): The point under test.
+        baseline (Baseline): Its baseline response (unused — the sentinel host
+            is unambiguous).
+        ctx (DetectCtx): The budget-aware send context.
+
+    Returns:
+        list[InjectionHit]: A single ``redirect`` hit when the sentinel host
+            reaches the ``Location`` (HIGH) or a ``<meta refresh>`` /
+            ``location`` assignment (MEDIUM), else empty.
+    """
+    for template in payloads.REDIRECT_PAYLOADS:
+        payload = payloads.fill_host(template, ctx.host)
+        if payload is None:
+            continue
+        response = await ctx.send(point, payload)
+        if response is None:
+            break
+        mechanism, confidence = _honoured(response)
+        if mechanism is None:
+            continue
+        return [
+            InjectionHit(
+                kind="redirect",
+                check_id=_CHECK_ID,
+                method=point.method,
+                url=point.base_url,
+                param=point.param,
+                severity=Severity.MEDIUM,
+                confidence=confidence,
+                title=f"Open redirect via the '{point.param}' parameter",
+                payload=payload,
+                evidence=(
+                    (
+                        "Injection point",
+                        f"{point.method} {point.base_url} — parameter '{point.param}'",
+                    ),
+                    ("Payload", payload),
+                    ("Redirect", mechanism),
+                ),
+            )
+        ]
+    return []
+
+
+def _honoured(response: Response) -> tuple[str | None, Confidence]:
+    """
+    Args:
+        response (Response): The response to the redirect payload.
+
+    Returns:
+        tuple[str | None, Confidence]: A description of how the sentinel was
+            honoured and the confidence, or ``(None, LOW)`` when it was not.
+    """
+    if response.final_location and _host(response.final_location) == _SENTINEL:
+        return f"Location -> {response.final_location}", Confidence.HIGH
+    location = response.headers.get("location")
+    resolved = resolve_url(response.url, location) if location else None
+    if resolved is not None and _host(resolved) == _SENTINEL:
+        return f"Location -> {location}", Confidence.HIGH
+    body = payloads.head(response.text)
+    for match in _META_RE.finditer(body):
+        resolved = resolve_url(response.url, match.group(1))
+        if resolved is not None and _host(resolved) == _SENTINEL:
+            return "meta refresh", Confidence.MEDIUM
+    for match in _JS_RE.finditer(body):
+        resolved = resolve_url(response.url, match.group(1))
+        if resolved is not None and _host(resolved) == _SENTINEL:
+            return "JavaScript location assignment", Confidence.MEDIUM
+    return None, Confidence.LOW
+
+
+def _host(url: str) -> str:
+    """
+    Args:
+        url (str): An absolute URL that :func:`~webvigil.core.urls.resolve_url` produced (the
+            ``Location`` here, the client's for ``final_location``), so a backslash or a
+            scheme-relative target is already read as a browser reads it.
+
+    Returns:
+        str: Its lower-cased host, or ``""`` when it has none.
+    """
+    return (urlsplit(url).hostname or "").lower()

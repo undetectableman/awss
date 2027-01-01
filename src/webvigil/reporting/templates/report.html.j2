@@ -1,0 +1,154 @@
+{#
+  Standalone HTML scan report, rendered by webvigil.reporting.html.HtmlReporter.
+
+  Self-contained by contract (RF-23): the <style> below is the only styling and
+  the page pulls in no external CSS, script, font, or image — it must render
+  from a file:// path with no network. Every comment here is a Jinja comment
+  rather than an HTML one, so the delivered report carries no markup noise; the
+  Environment runs with trim_blocks + lstrip_blocks, so a comment alone on its
+  line leaves nothing in the output.
+
+  Context in: meta, severities, warnings, technologies, findings, errors.
+#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{# The Web API sends this policy as a header; a report opened from a file has no header, so the page carries it too. No script, no fetch, no form, no base change: only the inline <style>. #}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWSS scan report — {{ meta.target }}</title>
+{# Palette + layout + one badge colour per severity, with a prefers-color-scheme dark set. #}
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #fbfbfd; color: #1c1c22; }
+  main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; display: flex; align-items: center; gap: .55rem; }
+  .logo { height: 1.4rem; width: auto; flex: none; color: #1d4ed8; }
+  .meta { color: #55555f; font-size: .9rem; margin-bottom: 1.5rem; }
+  .report-header { border-bottom: 1px solid #d7d7de; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+  .meta { color: #55555f; font-size: .9rem; margin: .5rem 0 1rem; overflow-wrap: anywhere; }
+  .table-wrap { max-width: 100%; overflow-x: auto; margin: 1rem 0 2rem; }
+  table.summary { border-collapse: collapse; width: 100%; }
+  table.summary th, table.summary td { border: 1px solid #d7d7de; padding: .55rem .8rem; text-align: left; }
+  table.summary th { background: #f0fdfa; font-weight: 650; }
+  .status { border: 1px solid #b45309; border-left: 4px solid #b45309; background: #fffbeb; color: #78350f; border-radius: 6px; padding: .75rem 1rem; margin: 1rem 0; }
+  .warnings { margin: .5rem 0 1.5rem; padding-left: 1.25rem; }
+  .finding { border: 1px solid #d7d7de; border-radius: 10px; padding: 1.1rem 1.25rem; margin: 0 0 1rem; background: #fff; }
+  .finding h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  .badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em;
+           padding: .12rem .5rem; border-radius: 999px; margin-right: .5rem; text-transform: uppercase; }
+  .sev-CRITICAL { background: #7f1d1d; color: #fff; }
+  .sev-HIGH { background: #b91c1c; color: #fff; }
+  .sev-MEDIUM { background: #b45309; color: #fff; }
+  .sev-LOW { background: #1d4ed8; color: #fff; }
+  .sev-INFO { background: #4b5563; color: #fff; }
+   .kv { color: #55555f; font-size: .85rem; margin: .25rem 0; }
+   .method-note { border-left: 3px solid #0f766e; padding: .65rem .85rem; margin: 1rem 0; background: #f0fdfa; color: #334155; font-size: .9rem; }
+  pre { background: #f2f2f5; padding: .75rem; border-radius: 6px; overflow-x: auto; font-size: .82rem; }
+  .remediation { border-left: 3px solid #1d4ed8; padding-left: .8rem; margin: .75rem 0; }
+  a { color: #1d4ed8; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #16161a; color: #e6e6ea; }
+    .report-header { border-color: #33333c; }
+    .finding { background: #1f1f25; border-color: #33333c; }
+    table.summary th, table.summary td { border-color: #33333c; }
+    table.summary th { background: #123b37; }
+    .status { background: #422006; border-color: #b45309; color: #fef3c7; }
+    pre { background: #26262d; }
+     .meta, .kv { color: #a0a0aa; }
+     .method-note { background: #123b37; color: #e2e8f0; }
+    .logo { color: #93c5fd; }
+  }
+</style>
+</head>
+<body>
+<main>
+  {# Header — target, scan mode/scope, page count, timestamp, and the Active-Mode authoriser when set. #}
+  {# The logo is inline SVG (no external image); its four paths match assets/awss-logo.svg. #}
+  <header class="report-header">
+  <h1><svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="awss-report-shield" x1="7" y1="5" x2="39" y2="43" gradientUnits="userSpaceOnUse"><stop stop-color="#67F0E5"/><stop offset="1" stop-color="#0891B2"/></linearGradient></defs><path d="M24 3.5 40 9v12.2c0 10.2-6.3 18.7-16 23.3C14.3 39.9 8 31.4 8 21.2V9l16-5.5Z" fill="none" stroke="url(#awss-report-shield)" stroke-width="2.8" stroke-linejoin="round"/><path d="m15.5 31 8.5-17 8.5 17" fill="none" stroke="#67F0E5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 25h9" fill="none" stroke="#22D3EE" stroke-width="2.4" stroke-linecap="round"/><path d="M20 36h8" fill="none" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/></svg>AWSS scan report</h1>
+  <p class="meta">
+    {{ meta.target }} &middot; mode <code>{{ meta.mode.value }}</code> &middot;
+    scope <code>{{ meta.scope.value }}</code> &middot; {{ meta.pages_scanned }} page(s) &middot;
+    Started: {{ meta.started_at.strftime("%Y-%m-%d %H:%M:%SZ") }} &middot;
+    Finished: {{ meta.finished_at.strftime("%Y-%m-%d %H:%M:%SZ") }}
+    {% if meta.authorized_by %}<br>Authorized by: {{ meta.authorized_by }}{% endif %}
+  </p>
+  </header>
+
+  {% if incomplete %}
+  <div class="status" role="status"><strong>Incomplete scan:</strong> one or more checks or scan passes did not complete. A clean finding list must not be treated as proof of safety.</div>
+  {% endif %}
+
+  {# Severity summary — every level listed, including the zero rows, so the table shape is stable. #}
+  <div class="table-wrap"><table class="summary">
+    <tr><th>Severity</th><th>Count</th></tr>
+    {% for sev in severities %}
+    <tr><td>{{ sev.name }}</td><td>{{ meta.counts.get(sev.name, 0) }}</td></tr>
+    {% endfor %}
+  </table></div>
+
+  <p class="method-note"><strong>How to read findings:</strong> Severity describes potential impact; confidence describes the strength of the evidence. They are independent, so a High-severity finding can have Medium confidence. Reflected-XSS findings indicate unsafe reflection in an HTML response; they do not prove browser JavaScript execution or persistence. Stored HTML injection is reported separately.</p>
+
+  {# Non-fatal warnings (e.g. an OSV lookup that failed) — the scan still completed. #}
+  {% if warnings %}
+  <h2>Scan warnings</h2>
+  <ul class="warnings">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {# Dependency inventory — shown only when fingerprinting ran; "—" in Status means no known advisory. #}
+  {% if technologies %}
+  <h2>Detected technologies</h2>
+  <div class="table-wrap"><table class="summary">
+    <tr><th>Library</th><th>Version</th><th>Detection</th><th>Status</th></tr>
+    {% for t in technologies %}
+    <tr>
+      <td>{{ t.name }}</td>
+      <td>{{ t.version or "unknown" }}</td>
+      <td>{{ t.detection.value }}</td>
+      <td>{% if t.vulnerable %}Vulnerable{% if t.advisories %} ({{ t.advisories | join(", ") }}){% endif %}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% endif %}
+
+  {% if not findings %}
+  <p>No findings.</p>
+  {% endif %}
+
+  {#
+    One <section> per finding, already sorted by HtmlReporter (severity desc).
+    Each carries the severity badge, the check id + confidence + CWEs, the
+    location (URL, plus the injection point key when present), description,
+    remediation, collapsible evidence blocks, and reference links.
+  #}
+  {% for f in findings %}
+  <section class="finding">
+    <h2><span class="badge sev-{{ f.severity.name }}">{{ f.severity.name }}</span>{{ f.title }}</h2>
+    <p class="kv">Check <code>{{ f.check_id }}</code> &middot; confidence {{ f.confidence.name }}
+      {% if f.cwe %}&middot; {% for c in f.cwe %}CWE-{{ c }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+    </p>
+    <p class="kv">Location: <code>{{ f.location.method }}</code> {{ f.location.url }}{% if f.location.param %} (param <code>{{ f.location.param }}</code>){% elif f.location.header %} (header <code>{{ f.location.header }}</code>){% elif f.location.cookie %} (cookie <code>{{ f.location.cookie }}</code>){% endif %}</p>
+    <p>{{ f.description }}</p>
+    <p class="remediation"><strong>Remediation:</strong> {{ f.remediation }}</p>
+    {% for item in f.evidence %}
+    <details><summary>{{ item.label }}</summary><pre>{{ item.content }}</pre></details>
+    {% endfor %}
+    {% if f.references %}
+    <p class="kv">{% for r in f.references %}{% if r is http_url %}<a href="{{ r }}">{{ r }}</a>{% else %}{{ r }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  {# Checks that raised — listed so a partial scan is never mistaken for a clean one. #}
+  {% if errors %}
+  <section class="finding">
+    <h2>Check errors</h2>
+    <ul>{% for e in errors %}<li><code>{{ e.check_id }}</code>: {{ e.message }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>

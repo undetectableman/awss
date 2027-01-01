@@ -1,0 +1,37 @@
+# --- 1. VCS AND DOCKER META ---
+# The build needs only the source; git history and the Docker files themselves add nothing.
+.git
+.gitignore
+Dockerfile
+.dockerignore
+
+# --- 2. DEPENDENCIES AND BUILD OUTPUT ---
+# `pnpm install` and `next build` run inside the image.
+node_modules
+.next
+
+# --- 3. TEST AND COVERAGE OUTPUT ---
+coverage
+playwright-report
+test-results
+.playwright-tmp
+
+# --- 4. TESTS AND DOCS ---
+# Not shipped in the runtime image.
+**/*.test.ts
+**/*.test.tsx
+README.md
+
+# --- 5. LOCAL ENVIRONMENT FILES ---
+# They can hold secrets, and `next build` reads them. The image takes its settings from build args.
+**/.env*
+
+# Exclude every generated Next.js audit/demo snapshot, not just the default .next directory.
+.next-*
+*.tsbuildinfo
+.turbo
+.cache
+
+# Keep retained local backup copies out of the Docker build context.
+**/*.backup-*
+
