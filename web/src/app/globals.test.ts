@@ -85,6 +85,12 @@ describe.each([["AWSS dark", DARK]])("text tokens in the %s theme", (_theme, ove
   const background = toRgb(tokens.background);
   const hover = blend(toRgb(tokens.muted), background, 0.5);
 
+  it("keeps destructive button text at WCAG AA contrast", () => {
+    expect(
+      contrast(toRgb(tokens["destructive-foreground"]), toRgb(tokens.destructive)),
+    ).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
   it.each(TEXT_TOKENS)("%s reaches 4.5:1 on the page background", (name) => {
     expect(contrast(toRgb(tokens[name]), background)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });

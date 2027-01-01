@@ -8,7 +8,7 @@ describe("Logo", () => {
     const { getByRole } = render(<Logo className="h-5 w-auto" />);
     const image = getByRole("img", { name: "AWSS cybersecurity shield emblem" });
 
-    expect(image.getAttribute("src")).toContain("/awss-logo.png");
+    expect(image.getAttribute("src")).toContain("awss-logo.webp");
     expect(image).toHaveClass("h-5", "w-auto");
   });
 });

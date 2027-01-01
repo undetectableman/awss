@@ -108,6 +108,17 @@ def _handshake(
     return context.wrap_socket(raw_sock, server_hostname=host)
 
 
+def _handshake_version(
+    host: str, port: int, timeout: float, context: ssl.SSLContext, address: str | None = None
+) -> ssl.SSLSocket:
+    """Perform one deliberately version-pinned TLS capability handshake."""
+    raw_sock = socket.create_connection((address or host, port), timeout=timeout)
+    # This isolated handshake detects whether a server still accepts legacy TLS versions.
+    # It sends no HTTP/application data; the caller closes the socket immediately.
+    # codeql[py/insecure-protocol]
+    return context.wrap_socket(raw_sock, server_hostname=host)
+
+
 def _probe_version(
     host: str, port: int, timeout: float, version: ssl.TLSVersion, address: str | None = None
 ) -> str:
@@ -137,7 +148,7 @@ def _probe_version(
     except ValueError:
         return UNAVAILABLE
     try:
-        with _handshake(host, port, timeout, context, address):
+        with _handshake_version(host, port, timeout, context, address):
             return OK
     except ssl.SSLError:
         return REFUSED

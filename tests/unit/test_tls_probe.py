@@ -81,5 +81,5 @@ def test_a_version_probe_timeout_is_inconclusive_not_refused(
     def _timeout(*_args: object, **_kwargs: object):
         raise TimeoutError("probe timed out")
 
-    monkeypatch.setattr(tls_probe, "_handshake", _timeout)
+    monkeypatch.setattr(tls_probe, "_handshake_version", _timeout)
     assert _probe_version("example.com", 443, 1, ssl.TLSVersion.TLSv1) == ERROR
