@@ -100,10 +100,11 @@ def test_report_on_a_file_over_the_limit_exits_4_without_a_traceback(
     result = runner.invoke(app_mod.app, ["report", str(path), "--format", "md"])
 
     assert result.exit_code == ExitCode.OPERATIONAL
-    # Rich wraps the line at the terminal width.
-    assert "the file is larger than 0 MiB" in result.stderr
-    assert "`awss report` reads" in result.stderr
-    assert "Traceback" not in result.stderr
+    # Rich may wrap the message differently across terminal widths and Python versions.
+    stderr = " ".join(result.stderr.split())
+    assert "the file is larger than 0 MiB" in stderr
+    assert "`awss report` reads" in stderr
+    assert "Traceback" not in stderr
 
 
 class _ReadSpy:

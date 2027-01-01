@@ -1,0 +1,7 @@
+name: AWSS CodeQL configuration
+
+# Tests and synthetic fixtures are not shipped. They intentionally contain
+# examples of secrets, URLs and logging values that exercise security checks.
+# Keep CodeQL focused on the production source and workflow code.
+paths-ignore:
+  - tests/**
