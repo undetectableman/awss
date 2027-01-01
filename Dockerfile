@@ -3,7 +3,7 @@
 #   docker run --rm awss scan https://example.com
 #   docker run --rm -v "$PWD:/work" awss report /work/scan.json --format html
 # The Web API image is built by docker-compose (EXTRAS + an awss-web entrypoint).
-FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS build
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS build
 
 ARG EXTRAS=""
 COPY --from=ghcr.io/astral-sh/uv:0.11@sha256:77280f2f771df71f90786c314fe1bbc1e023feac652969bbf139c280babf2eb7 /uv /bin/uv
@@ -19,7 +19,7 @@ COPY src ./src
 # installs a graph the CI did not test.
 RUN uv sync --locked --no-dev --no-editable ${EXTRAS}
 
-FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 LABEL org.opencontainers.image.title="AWSS" \
       org.opencontainers.image.source="https://github.com/undetectableman/awss" \
       org.opencontainers.image.description="Automated Web Security Assessment Framework — authorized web security assessment, safe by default." \
