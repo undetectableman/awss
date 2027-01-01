@@ -94,7 +94,10 @@ CONNECTIONS: Final[Mapping[str, str]] = {
         "credential and no target data (RF-05)"
     ),
     "webvigil.http.tls_probe:_handshake": (
-        "the TLS probe's socket, opened to an address the address guard returned for the target"
+        "the TLS probe's negotiated-version socket, opened to the address the guard returned"
+    ),
+    "webvigil.http.tls_probe:_handshake_version": (
+        "the version-pinned TLS capability socket, opened to the address the guard returned"
     ),
     "webvigil.http.addresses:system_resolver": (
         "the system resolver behind the address guard; it sends a name, no request"

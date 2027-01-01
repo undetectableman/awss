@@ -462,6 +462,9 @@ SENSITIVE_POINTS: Final[Mapping[str, str]] = {
     "webvigil.http.tls_probe:_handshake network socket.create_connection": (
         "the address the guard allowed for the target's host"
     ),
+    "webvigil.http.tls_probe:_handshake_version network socket.create_connection": (
+        "a version-pinned TLS handshake only; it sends no HTTP or application data"
+    ),
     "webvigil.http.tls_probe:_probe_sync error return": (
         "_unreachable keeps failure_kind's words only"
     ),
